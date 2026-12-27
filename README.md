@@ -1,17 +1,41 @@
 # font-family-compact
 
+**English** · [繁體中文](README.zh-TW.md)
+
 Shrink static TrueType (`glyf`) and OpenType CFF1 families for e-readers that can use **the matching upright face for missing italic glyphs**. The CLI runs independently of any reader source tree.
 
-In the [host tests](docs/results.md), the four-face GenKiMin EB Garamond TW family went from 61.16 to 31.76 MB and from 40 to 28 minimum MMU pages. The matching Alegreya TW result was 60.52 to 31.12 MB and 39 to 27 pages. These are single-family simulations. Actual X3 headroom and screen rendering still need a device test.
+For families that share upright CJK outlines across styles, keep Regular and Bold complete while retaining native Latin italics in smaller Italic and BoldItalic files.
+
+| Four-face family | File size | Minimum MMU pages |
+|---|---:|---:|
+| GenKiMin EB Garamond TW | 61.16 → 31.76 MB | 40 → 28 |
+| GenKiMin Alegreya TW | 60.52 → 31.12 MB | 39 → 27 |
+
+The [host tests](docs/results.md) simulate one family at a time. Actual X3 headroom and screen rendering still need a device test.
+
+**Check reader compatibility first.** Use the original fonts on readers without intra-family fallback. For two-file families, the default keeps Italic complete to protect synthetic BoldItalic.
 
 ## Install and run
 
-Use Python 3.11 or later. From a checkout, run `pipx install .` or use a virtual environment.
+Use Python 3.11 or later. Install directly from GitHub with pipx and Git.
 
 ```sh
+pipx install git+https://github.com/sungyachang/font-family-compact.git
+```
+
+Alternatively, clone the repository and use a virtual environment.
+
+```sh
+git clone https://github.com/sungyachang/font-family-compact.git
+cd font-family-compact
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install .
+```
+
+Replace `./Family` and `./OFL.txt` with your font directory and license file.
+
+```sh
 font-family-compact --help
 font-family-compact ./Family --dry-run
 font-family-compact ./Family -o output --license ./OFL.txt --report output/report.json
