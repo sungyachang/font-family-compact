@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "font-family-compact"
+version = "0.1.0"
+description = "Compact static outline font families for readers with upright glyph fallback"
+requires-python = ">=3.11"
+dependencies = ["fonttools>=4.69.1,<5","uharfbuzz>=0.57,<1"]
+readme = "README.md"
+
+[project.scripts]
+font-family-compact = "font_family_compact.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["build"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
