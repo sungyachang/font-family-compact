@@ -33,12 +33,19 @@ python3 -m venv .venv
 python -m pip install .
 ```
 
-Replace `./Family` and `./OFL.txt` with your font directory and license file.
+Replace `./Family` with your font directory.
 
 ```sh
 font-family-compact --help
 font-family-compact ./Family --dry-run
-font-family-compact ./Family -o output --license ./OFL.txt --report output/report.json
+font-family-compact ./Family -o output
+```
+
+If your license file is stored elsewhere and you want a JSON report, use a fresh output directory.
+
+```sh
+font-family-compact ./Family -o output-with-report \
+  --license ./OFL.txt --report output-with-report/report.json
 ```
 
 The directory scan reads immediate .ttf and .otf files. It skips recognizable extra styles such as Medium and rejects ambiguous candidates. To select specific files, use the following form.

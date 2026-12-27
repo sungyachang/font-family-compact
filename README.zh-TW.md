@@ -33,12 +33,19 @@ python3 -m venv .venv
 python -m pip install .
 ```
 
-將 `./Family` 和 `./OFL.txt` 換成字型目錄及授權檔的實際路徑。建議先用 `--dry-run` 預覽結果。
+將 `./Family` 換成字型目錄的實際路徑。建議先用 `--dry-run` 預覽結果。
 
 ```sh
 font-family-compact --help
 font-family-compact ./Family --dry-run
-font-family-compact ./Family -o output --license ./OFL.txt --report output/report.json
+font-family-compact ./Family -o output
+```
+
+如果授權檔放在其他位置，而且你想產生 JSON 報告，可以用新的輸出目錄試跑。
+
+```sh
+font-family-compact ./Family -o output-with-report \
+  --license ./OFL.txt --report output-with-report/report.json
 ```
 
 工具只掃描指定目錄當層的 `.ttf` 和 `.otf`。它會略過能辨識的額外樣式，例如 Medium。如果同一樣式有多個候選檔案，請逐一指定。
