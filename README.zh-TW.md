@@ -11,22 +11,22 @@
 | GenKiMin EB Garamond TW | 61.16 → 31.76 MB | 40 → 28 |
 | GenKiMin Alegreya TW | 60.52 → 31.12 MB | 39 → 27 |
 
-[主機測試](docs/results.md)每次模擬載入一個家族。Xteink X3 實際可用的記憶體與螢幕顯示效果仍待實機驗證。
+以上 MMU 數字來自[舊版主機測試](docs/results.md)。採用單一樣式映射的韌體只需容納最大的單一樣式，精簡字型主要能節省 SD 卡空間。
 
-**先確認閱讀器支援同家族補字。** 不支援時請使用原字型。若家族只有兩個檔案，工具預設保留完整的 Italic，避免合成粗斜體缺字。
+**先確認閱讀器支援同家族補字。** v0.2.0 預設也會精簡 Regular + Italic 兩檔家族。Witch Reader 2.60 及更早版本請用原始字型。
 
 ## 安裝與使用
 
 需要 Python 3.11 以上版本。已安裝 pipx 和 Git 時，可直接從 GitHub 安裝。
 
 ```sh
-pipx install git+https://github.com/sungyachang/font-family-compact.git
+pipx install git+https://github.com/sungyachang/font-family-compact.git@v0.2.0
 ```
 
 也可以下載原始碼，在虛擬環境中安裝。
 
 ```sh
-git clone https://github.com/sungyachang/font-family-compact.git
+git clone --branch v0.2.0 https://github.com/sungyachang/font-family-compact.git
 cd font-family-compact
 python3 -m venv .venv
 . .venv/bin/activate
@@ -63,18 +63,18 @@ font-family-compact --regular Family-Regular.otf --italic Family-Italic.otf \
 
 ## 字型配置與補字行為
 
-Regular 與 Italic 為必備樣式。相互配對的直體和斜體必須具有相同的 OS/2 字重。下表以 [Witch Reader 實驗分支](https://github.com/sungyachang/witchhunt-reader/tree/experiment/intra-family-glyph-fallback)為準。R、I、B、BI 分別代表 Regular、Italic、Bold、BoldItalic。
+Regular 與 Italic 為必備樣式。相互配對的直體和斜體必須具有相同的 OS/2 字重。下表以 [Witch Reader PR #1547](https://github.com/jpirnay/witchhunt-reader/pull/1547) 的補字功能為準。R、I、B、BI 分別代表 Regular、Italic、Bold、BoldItalic。
 
 | 檔案 | 預設處理 | 閱讀器行為 |
 |---|---|---|
 | R I B BI | 以 R 為基準精簡 I，以 B 為基準精簡 BI | 保留西文原生樣式，缺字由同字重直體補上 |
-| R I B | 以 R 為基準精簡 I | BI 改用 B，西文失去傾斜效果 |
+| R I B | 以 R 為基準精簡 I | BI 的合成方式取決於閱讀器 |
 | R I BI | 以 R 為基準精簡 I，完整保留 BI | B 可能改用 R |
-| R I | 完整保留 I | 合成 BI 使用 I，無法由同字重直體補字 |
+| R I | 以 R 為基準精簡 I | 合成 BI 缺字時也需要同家族直體補字 |
 
-`--allow-synthetic-risk` 可強制精簡兩檔家族。僅建議用於實驗，或已確認能正確處理合成樣式的閱讀器。測試中，每組強制精簡的兩檔家族都在合成 BI 時出現中文缺字。工具不會以 R 為基準刪除 BI 的字元對應。
+兩檔家族可加上 `--keep-full-italic` 保留完整 Italic。舊指令的 `--allow-synthetic-risk` 仍可使用，效果與預設相同。工具不會以 R 為基準刪除 BI 的字元對應。
 
-在受測版本中，EPUB 的 `BackupFont` 會在量測文字前，為已載入的 SD 卡輪廓字型選擇樣式。它會檢查基底字元及後續疊加記號，略過預設可忽略的字元，並假設可列印 ASCII 齊全。當斜體和同字重直體都有實體檔案時，閱讀器會先嘗試該直體，再使用外部備援字型。未經此流程的文字、介面文字、舊版韌體、其他閱讀器或不支援的字元組合，仍可能缺字或顯示錯誤字重。請保留原始字型。
+在支援此功能的韌體上，EPUB、TXT 與 Markdown 會在主字型及每個備援字型家族內先嘗試指定樣式，再尋找對應直體。使用精簡檔前也請確認閱讀器支援合成粗斜體補字，並保留原始檔。
 
 ## 精簡策略與驗證
 
@@ -115,7 +115,7 @@ python tools/package_x3.py build/matrix build/x3
 (cd build/x3 && sha256sum -c SHA256SUMS)
 ```
 
-請使用新的輸出目錄。報告中的 `four`、`three`、`no-bold`、`two` 依序對應上表四種配置。`risk` 強制精簡兩檔家族，`western` 則使用完整四檔。可查看[測試報告](docs/results.md)、[CSV](docs/summary.csv) 或 [JSON](docs/summary.json)。每個本機案例的 `result.json` 另含字型校驗值、各樣式的 SD 資料區大小、最低可載入頁數及其相鄰值、32 與 54 pages 的載入結果、字形快取紀錄區容量及渲染紀錄。
+請使用新的輸出目錄。報告中的 `four`、`three`、`no-bold`、`two` 對應舊版測試。`two` 加上 `--keep-full-italic` 作對照，`risk` 使用目前的兩檔預設，`western` 則使用完整四檔。可查看[測試報告](docs/results.md)、[CSV](docs/summary.csv) 或 [JSON](docs/summary.json)。每個本機案例的 `result.json` 另含字型校驗值、各樣式的 SD 資料區大小、最低可載入頁數及其相鄰值、32 與 54 pages 的載入結果、字形快取紀錄區容量及渲染紀錄。
 
 測試工具檢查檔案辨識、樣式分配、`fitsStore`、`planLayout`，並在 SimNorFlash 上實際執行 `TtfFontSet` 載入。可用空間為 54 pages 時，會在四種字級比較 AV 字距、ffi 連字、實際使用的樣式、字形前進量與點陣圖雜湊。補字結果必須與對應直體一致。MMU 用量受映射資料表、查找篩選器及儲存配置影響，無法單憑檔案大小推算。
 

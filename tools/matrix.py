@@ -77,8 +77,8 @@ def test_case(task):
         args.extend(["--" + role.replace("BoldItalic", "Bold-Italic").lower(), str(path)])
     if folder.name == "OpenDyslexic":
         args.extend(["--family-name", "Reader Test"])
-    if config == "risk":
-        args.append("--allow-synthetic-risk")
+    if config == "two":  # Preserve the full-italic control for the historical reader.
+        args.append("--keep-full-italic")
     if config == "western":
         args.extend(["--profile", "western"])
     report = run(parser().parse_args(args))

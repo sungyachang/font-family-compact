@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "font-family-compact"
-version = "0.1.0"
+version = "0.2.0"
 description = "Compact static outline font families for readers with upright glyph fallback"
 requires-python = ">=3.11"
 dependencies = ["fonttools>=4.69.1,<5","uharfbuzz>=0.57,<1"]

@@ -93,7 +93,7 @@ def test_four(tmp_path, ttf):
         assert p.read_bytes() == (tmp_path / "copy/DemoCompact" / p.name).read_bytes()
 
 
-@pytest.mark.parametrize("roles,removed", [((0, 2), 0), ((0, 1, 2), 3), ((0, 2, 3), 3)])
+@pytest.mark.parametrize("roles,removed", [((0, 2), 3), ((0, 1, 2), 3), ((0, 2, 3), 3)])
 def test_synthetic(tmp_path, roles, removed):
     for i in roles:
         make(tmp_path, i)
@@ -103,6 +103,30 @@ def test_synthetic(tmp_path, roles, removed):
     assert any("Bold" in w for w in result["warnings"])
 
 
+@pytest.mark.parametrize("ttf", [True, False])
+def test_two_file_output(tmp_path, ttf):
+    sources = [make(tmp_path, i, ttf) for i in (0, 2)]
+    original = [p.read_bytes() for p in sources]
+    args = [str(tmp_path)]
+    preview = run(parser().parse_args([*args, "--dry-run"]))
+    legacy = run(parser().parse_args([*args, "--dry-run", "--allow-synthetic-risk"]))
+    assert preview["faces"] == legacy["faces"]
+    assert not (tmp_path / "out").exists()
+    for folder, options in [("out", []), ("full", ["--keep-full-italic"])]:
+        dest = tmp_path / folder
+        report = run(parser().parse_args([*args, "-o", str(dest), *options]))
+        assert report["faces"]["Regular"]["removed"] == 0
+        assert report["faces"]["Italic"]["removed"] == (0 if options else 3)
+        for role, face in report["faces"].items():
+            with TTFont(dest / "DemoCompact" / face["file"]) as font:
+                cmap = font.getBestCmap()
+                assert (ord("中") in cmap) == (role == "Regular" or bool(options))
+                assert all(ord(c) in cmap for c in "AV，。」")
+                if role == "Italic":
+                    assert ord("臺") in cmap
+    assert [p.read_bytes() for p in sources] == original
+
+
 def test_overrides(tmp_path):
     for i in (0, 2):
         make(tmp_path, i)
@@ -110,7 +134,6 @@ def test_overrides(tmp_path):
     text.write_text("字")
     args = [
         str(tmp_path),
-        "--allow-synthetic-risk",
         "--keep-text",
         str(text),
         "--keep-unicodes",

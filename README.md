@@ -11,22 +11,22 @@ For families that share upright CJK outlines across styles, keep Regular and Bol
 | GenKiMin EB Garamond TW | 61.16 → 31.76 MB | 40 → 28 |
 | GenKiMin Alegreya TW | 60.52 → 31.12 MB | 39 → 27 |
 
-The [host tests](docs/results.md) simulate one family at a time. Actual X3 headroom and screen rendering still need a device test.
+The MMU figures above are from [historical host tests](docs/results.md). With single-style mapping only the largest style needs to fit. Compacting mainly saves space on the card.
 
-**Check reader compatibility first.** Use the original fonts on readers without intra-family fallback. For two-file families, the default keeps Italic complete to protect synthetic BoldItalic.
+**Check reader compatibility first.** Version 0.2.0 also compacts Regular + Italic pairs by default. Use the original fonts on Witch Reader 2.60 and earlier.
 
 ## Install and run
 
 Use Python 3.11 or later. Install directly from GitHub with pipx and Git.
 
 ```sh
-pipx install git+https://github.com/sungyachang/font-family-compact.git
+pipx install git+https://github.com/sungyachang/font-family-compact.git@v0.2.0
 ```
 
 Alternatively, clone the repository and use a virtual environment.
 
 ```sh
-git clone https://github.com/sungyachang/font-family-compact.git
+git clone --branch v0.2.0 https://github.com/sungyachang/font-family-compact.git
 cd font-family-compact
 python3 -m venv .venv
 . .venv/bin/activate
@@ -61,18 +61,18 @@ This writes `output/MyReader/MyReader-Regular.otf` and its companions. Provide a
 
 ## Which files to supply
 
-Regular and Italic are required. Same-weight pairs must have matching OS/2 weights. The following behavior targets the [experimental Witch Reader branch](https://github.com/sungyachang/witchhunt-reader/tree/experiment/intra-family-glyph-fallback). R, I, B and BI stand for Regular, Italic, Bold and BoldItalic.
+Regular and Italic are required. Same-weight pairs must have matching OS/2 weights. This table assumes the fallback behavior in [Witch Reader PR #1547](https://github.com/jpirnay/witchhunt-reader/pull/1547). R, I, B and BI stand for Regular, Italic, Bold and BoldItalic.
 
 | Files | Default action | Reader consequence |
 |---|---|---|
 | R I B BI | Subset I against R and BI against B | Native Latin styles with matching upright fallback |
-| R I B | Subset I against R | BI resolves to B and loses slant |
+| R I B | Subset I against R | BI synthesis depends on the reader |
 | R I BI | Subset I against R and keep BI complete | B can resolve to R |
-| R I | Keep I complete | Synthetic BI draws from I without matching upright fallback |
+| R I | Subset I against R | Synthetic BI also needs upright fallback |
 
-Use `--allow-synthetic-risk` only for experiments or a reader that safely resolves synthetic styles. It enables two-file subsetting. The tested reader lost Chinese coverage in synthetic BI in every forced two-file case. The CLI never removes BI coverage against R.
+Use `--keep-full-italic` to keep Italic complete in a two-file family. Older commands with `--allow-synthetic-risk` still work and give the default behavior. The CLI never removes BI coverage against R.
 
-On the tested revision, EPUB BackupFont resolves runs before measurement for loaded SD outline fonts. It checks the base and following overlay marks, skips default ignorables and assumes printable ASCII. It tries a physical upright of the same weight before external backup. Both styles must be native. Paths that bypass this helper, UI text, older firmware, other readers and unsupported clusters can show missing glyphs or incorrect weights. Keep the unmodified fonts for general use.
+In compatible firmware, EPUB, TXT and Markdown try the requested style and then its upright counterpart within each family, including the Backup Font. Check support for synthetic bold italic as well. Keep the originals for other readers and rendering paths.
 
 ## Selection and verification
 
@@ -112,7 +112,7 @@ python tools/package_x3.py build/matrix build/x3
 (cd build/x3 && sha256sum -c SHA256SUMS)
 ```
 
-Use fresh output directories. The four, three, no-bold and two cases follow the table above in order. The risk case forces two-file subsetting and western uses all four faces. View [results](docs/results.md), [CSV](docs/summary.csv) or [JSON](docs/summary.json). Each local case also contains a result.json with font checksums, per-style SD block bytes, admission at the threshold and adjacent counts, 32 and 54 pages, log capacity and rendering traces.
+Use fresh output directories. In the historical matrix, two uses `--keep-full-italic` as a control, risk uses the current two-file default and western uses all four faces. View [results](docs/results.md), [CSV](docs/summary.csv) or [JSON](docs/summary.json). Each local case also contains a result.json with font checksums, per-style SD block bytes, admission at the threshold and adjacent counts, 32 and 54 pages, log capacity and rendering traces.
 
 The adapter checks file discovery, assignment, fitsStore, planLayout and actual TtfFontSet loads on SimNorFlash. It compares AV kerning, ffi resolution, effective face, advances and bitmap hashes at four sizes at 54 pages. Fallback glyphs must match the corresponding upright. MMU use depends on mapped tables, lookup filters and store layout. File bytes alone do not determine it.
 

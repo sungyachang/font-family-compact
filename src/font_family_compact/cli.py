@@ -33,10 +33,16 @@ def parser():
     p.add_argument("--keep-unicodes", action="append", default=[], metavar="U+XXXX-YYYY,...")
     p.add_argument("--keep-text", action="append", default=[], type=Path)
     p.add_argument("--license", action="append", default=[], type=Path)
-    p.add_argument(
+    two = p.add_mutually_exclusive_group()
+    two.add_argument(
+        "--keep-full-italic",
+        action="store_true",
+        help="keep Italic complete in Regular + Italic families for older readers",
+    )
+    two.add_argument(
         "--allow-synthetic-risk",
         action="store_true",
-        help="allow two-file subsetting despite synthetic BoldItalic coverage risk",
+        help=argparse.SUPPRESS,  # Accepted for compatibility with 0.1.0.
     )
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--report", type=Path)
@@ -89,20 +95,17 @@ def run(args):
         )
     refs = {"Italic": "Regular", "BoldItalic": "Bold"}
     if len(files) == 2:
-        warnings.append(
-            "Synthetic BoldItalic uses Italic without upright fallback. "
-            + (
-                "Missing glyphs possible!"
-                if args.allow_synthetic_risk
-                else "Keeping Italic intact."
-            )
-        )
-        if not args.allow_synthetic_risk:
+        if args.keep_full_italic:
             refs.clear()
+        else:
+            warnings.append(
+                "Synthetic BoldItalic needs upright fallback too. Use --keep-full-italic "
+                "for two-file families on older readers."
+            )
     elif "Bold" not in files:
         warnings.append("Bold may resolve to Regular. Keeping BoldItalic intact.")
     elif "BoldItalic" not in files:
-        warnings.append("BoldItalic resolves to Bold without slant on the experimental reader.")
+        warnings.append("Without a BoldItalic file, the reader may synthesize the missing style.")
     keep = protected_set(args)
     faces = {}
     for role in STYLES:
@@ -117,7 +120,7 @@ def run(args):
         faces[role] = info
     if any(face["removed"] for face in faces.values()):
         warnings.append(
-            "Requires native intra-family fallback. Other readers or rendering paths may lose glyphs."
+            "Requires upright fallback within each family. Other readers or rendering paths may lose glyphs."
         )
     totals = {
         phase: {
