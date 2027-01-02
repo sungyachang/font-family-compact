@@ -1,5 +1,7 @@
 # Witch Reader host results
 
+> **Historical simulation · ed6210d.** The `risk` rows describe the old reader, not a failure prediction for #1547. See the X3 checks in [English](X3.md) or [繁體中文](X3.zh-TW.md).
+
 Reader and SDK revisions ed6210d02dfc7c4432578fa1cf9b43859d939fb1, 69e151910218cd8b4a8bc7ecd7d1630e1d645792.
 
 Single-family simulation with 3,014,656 bytes, zero reserved pages. Log size at 32 pages is zero for rejected families. Counts sum all physical faces. Routed and missing count repeated observations at 10, 12, 16 and 18 pt. The risk rows deliberately reproduce synthetic BoldItalic failures. See [method and configuration keys](../README.md#reader-integration).
